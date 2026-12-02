@@ -6,6 +6,7 @@ import { useRevealOnScroll } from "@/hooks/use-reveal";
 import { Hero } from "@/components/Hero";
 import { WorkList } from "@/components/WorkList";
 import { ContactSection, SiteFooter } from "@/components/SiteFooter";
+import { HeroMonolith3D } from "@/components/three/HeroMonolith3D";
 import { useCMS } from "@/context/CMSContext";
 import type { SectionConfig } from "../../CMS/types";
 
@@ -47,6 +48,9 @@ export default function Home() {
                   Read the full story →
                 </Link>
               </div>
+            </div>
+            <div style={{ marginTop: 48 }}>
+              <HeroMonolith3D />
             </div>
           </section>
         );
