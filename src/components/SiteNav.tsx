@@ -82,7 +82,7 @@ export function SiteNav() {
         <div style={{ marginTop: 32 }}>
           <Link href="/contact" className="menu-cta-btn" onClick={() => setOpen(false)}>
             <span className="menu-cta-bg" />
-            <span className="menu-cta-text">Let's talk</span>
+            <span className="menu-cta-text">Let&apos;s talk</span>
             <span className="menu-cta-circle">
               <ArrowIcon size={14} />
             </span>

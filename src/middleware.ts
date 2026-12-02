@@ -28,7 +28,7 @@ export function middleware(request: NextRequest) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(trackingPayload),
     }).catch(() => {});
-  } catch (e) {
+  } catch {
     // Fail silently so page rendering is never blocked
   }
 

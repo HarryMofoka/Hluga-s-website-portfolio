@@ -13,22 +13,26 @@ export function Hero() {
   const { config } = useCMS();
   const profile = config.profile;
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const revealRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
     const imgLayer = revealRef.current;
-    if (!canvas || !imgLayer) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!imgLayer) return;
 
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
-    window.addEventListener("resize", resize);
+    // Respect prefers-reduced-motion and skip cursor tracking on touch-only devices
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isCoarsePointer =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches;
+
+    if (prefersReducedMotion || isCoarsePointer) {
+      const staticMask = `radial-gradient(circle ${SPOTLIGHT_R}px at 50% 45%, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0) 100%)`;
+      imgLayer.style.webkitMaskImage = staticMask;
+      imgLayer.style.maskImage = staticMask;
+      return;
+    }
 
     const mouse = { x: -999, y: -999 };
     const smooth = { x: -999, y: -999 };
@@ -37,39 +41,17 @@ export function Hero() {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
     };
-    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mousemove", onMove, { passive: true });
 
     let raf = 0;
     const loop = () => {
       smooth.x += (mouse.x - smooth.x) * 0.1;
       smooth.y += (mouse.y - smooth.y) * 0.1;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const grad = ctx.createRadialGradient(
-        smooth.x,
-        smooth.y,
-        0,
-        smooth.x,
-        smooth.y,
-        SPOTLIGHT_R,
-      );
-      grad.addColorStop(0, "rgba(255,255,255,1)");
-      grad.addColorStop(0.4, "rgba(255,255,255,1)");
-      grad.addColorStop(0.6, "rgba(255,255,255,0.75)");
-      grad.addColorStop(0.75, "rgba(255,255,255,0.4)");
-      grad.addColorStop(0.88, "rgba(255,255,255,0.12)");
-      grad.addColorStop(1, "rgba(255,255,255,0)");
-
-      ctx.beginPath();
-      ctx.arc(smooth.x, smooth.y, SPOTLIGHT_R, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      const dataUrl = canvas.toDataURL();
-      imgLayer.style.webkitMaskImage = `url(${dataUrl})`;
-      imgLayer.style.maskImage = `url(${dataUrl})`;
-      imgLayer.style.webkitMaskSize = "100% 100%";
-      imgLayer.style.maskSize = "100% 100%";
+      // Pure CSS radial-gradient mask — zero per-frame canvas.toDataURL() serialization
+      const gradientMask = `radial-gradient(circle ${SPOTLIGHT_R}px at ${smooth.x.toFixed(1)}px ${smooth.y.toFixed(1)}px, rgba(255,255,255,1) 0%, rgba(255,255,255,1) 40%, rgba(255,255,255,0.75) 60%, rgba(255,255,255,0.35) 78%, rgba(255,255,255,0) 100%)`;
+      imgLayer.style.webkitMaskImage = gradientMask;
+      imgLayer.style.maskImage = gradientMask;
 
       raf = requestAnimationFrame(loop);
     };
@@ -77,7 +59,6 @@ export function Hero() {
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMove);
     };
   }, []);
@@ -95,7 +76,6 @@ export function Hero() {
         style={{ backgroundImage: `url('${BASE_IMG}')` }}
       />
 
-      <canvas id="reveal-canvas" ref={canvasRef} />
       <div
         className="hero-reveal-img"
         ref={revealRef}

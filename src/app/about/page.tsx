@@ -19,7 +19,7 @@ export default function AboutPage() {
           {profile.name.split(" ")[0]} <span>{profile.name.split(" ")[1]}</span>
         </h1>
         <p className="section-lead reveal-up delay-1">
-          I'm a passionate junior frontend developer based in Johannesburg, dedicated to turning
+          I&apos;m a passionate junior frontend developer based in Johannesburg, dedicated to turning
           complex problems into beautiful, intuitive interface designs.
         </p>
       </section>
@@ -39,7 +39,7 @@ export default function AboutPage() {
               While studying I took on freelance contracts, mostly rescuing slow template sites
               for local businesses. Those jobs taught me the thing I still design around: in South
               Africa, your user is probably on a mid-range Android phone, on a patchy connection,
-              paying for every megabyte. A site that only feels fast on office fibre isn't fast.
+              paying for every megabyte. A site that only feels fast on office fibre isn&apos;t fast.
             </p>
             <p>
               In July 2025 I co-founded <b>{profile.company}</b>, a Johannesburg studio building
@@ -53,17 +53,17 @@ export default function AboutPage() {
             <p>
               I treat performance and accessibility as requirements, not polish. Every build gets
               a performance budget agreed up front and a keyboard-and-screen-reader pass before
-              sign-off. If a feature can't hit the budget, we decide that together rather than
+              sign-off. If a feature can&apos;t hit the budget, we decide that together rather than
               discovering it after launch.
             </p>
             <p>
               I like motion, but only the purposeful kind. An animation should tell you what
               changed, where you came from, or that something worked. Anything else is noise — and
-              anyone who has asked their system to reduce motion gets an experience that's just as
+              anyone who has asked their system to reduce motion gets an experience that&apos;s just as
               complete.
             </p>
             <p>
-              When I'm not coding, you'll find me exploring new web technologies, contributing to
+              When I&apos;m not coding, you&apos;ll find me exploring new web technologies, contributing to
               open-source, or obsessing over web animations and performance optimization.
             </p>
           </div>
@@ -132,7 +132,7 @@ export default function AboutPage() {
           <div className="info-card reveal-up delay-2">
             <h3>Performance</h3>
             <p>
-              Chasing bytes and frames. Most of my weekends involve a Lighthouse trace I can't
+              Chasing bytes and frames. Most of my weekends involve a Lighthouse trace I can&apos;t
               leave alone.
             </p>
           </div>
@@ -142,7 +142,7 @@ export default function AboutPage() {
       <ContactSection
         title={
           <>
-            Let's work
+            Let&apos;s work
             <br />
             together.
           </>

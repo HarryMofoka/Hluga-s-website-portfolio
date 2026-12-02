@@ -28,7 +28,7 @@ export type Project = {
   slug: string;
   title: string;
   role: string;
-  image: any;
+  image: string | { src: string };
   year: string;
   client: string;
   duration: string;

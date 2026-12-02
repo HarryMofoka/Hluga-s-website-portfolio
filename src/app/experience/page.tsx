@@ -88,7 +88,7 @@ export default function ExperiencePage() {
         </div>
         <div style={{ marginTop: 60 }} className="reveal-up delay-2">
           <Link href="/work" className="text-link">
-            See what I've built with them →
+            See what I&apos;ve built with them →
           </Link>
         </div>
       </section>
