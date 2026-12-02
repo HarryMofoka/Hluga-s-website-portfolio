@@ -1,40 +1,67 @@
 import { NextResponse } from "next/server";
-
-const ADMIN_PASSKEY = process.env.CMS_ADMIN_KEY || "hluga2026admin";
+import {
+  CMS_SESSION_COOKIE,
+  createSessionToken,
+  isAdminKeyConfigured,
+  isRequestAuthenticated,
+  verifyPasskey,
+} from "@/lib/cms-auth";
+import { authLoginSchema } from "@/lib/cms-schemas";
 
 export async function POST(req: Request) {
   try {
-    const { passkey } = await req.json();
-
-    if (passkey === ADMIN_PASSKEY) {
-      const response = NextResponse.json({ success: true, message: "Authenticated successfully" });
-
-      // Set secure HTTP-only cookie valid for 7 days
-      response.cookies.set("hluga_cms_session", "authenticated_admin", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 7, // 7 days
-        path: "/",
-      });
-
-      return response;
+    if (!isAdminKeyConfigured()) {
+      return NextResponse.json(
+        { error: "CMS authentication is not configured on this server (set CMS_ADMIN_KEY)." },
+        { status: 503 }
+      );
     }
 
-    return NextResponse.json({ error: "Invalid admin passkey" }, { status: 401 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const raw = await req.json();
+    const parsed = authLoginSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid passkey payload" }, { status: 400 });
+    }
+
+    if (!verifyPasskey(parsed.data.passkey)) {
+      return NextResponse.json({ error: "Invalid admin passkey" }, { status: 401 });
+    }
+
+    const token = createSessionToken();
+    if (!token) {
+      return NextResponse.json({ error: "Failed to sign session token" }, { status: 500 });
+    }
+
+    const response = NextResponse.json({ success: true, message: "Authenticated successfully" });
+    response.cookies.set(CMS_SESSION_COOKIE, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24 * 7,
+      path: "/",
+    });
+
+    return response;
+  } catch {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 }
 
 export async function GET(req: Request) {
-  const cookieHeader = req.headers.get("cookie") || "";
-  const isAuthenticated = cookieHeader.includes("hluga_cms_session=authenticated_admin");
-  return NextResponse.json({ authenticated: isAuthenticated });
+  return NextResponse.json({
+    authenticated: isRequestAuthenticated(req),
+    configured: isAdminKeyConfigured(),
+  });
 }
 
 export async function DELETE() {
   const response = NextResponse.json({ success: true, message: "Logged out" });
-  response.cookies.delete("hluga_cms_session");
+  response.cookies.set(CMS_SESSION_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 0,
+    path: "/",
+  });
   return response;
 }

@@ -40,7 +40,7 @@ export const CMSDashboard: React.FC<CMSDashboardProps> = ({
     setLoginError("");
     const success = await onLogin(passkeyInput);
     if (!success) {
-      setLoginError("Invalid admin key. Default key is 'hluga2026admin'.");
+      setLoginError("Invalid admin passkey. Verify CMS_ADMIN_KEY and try again.");
     }
     setIsLoggingIn(false);
   };

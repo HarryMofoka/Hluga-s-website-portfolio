@@ -1,24 +1,39 @@
 import { NextResponse } from "next/server";
+import { requireCMSAuth } from "@/lib/cms-auth";
+import { themePostSchema } from "@/lib/cms-schemas";
 import { getCMSConfig, saveThemeData } from "@/lib/cms-db";
 
-export async function GET() {
+export async function GET(req: Request) {
+  const unauthorized = requireCMSAuth(req);
+  if (unauthorized) return unauthorized;
+
   try {
-    const config = getCMSConfig();
+    const config = await getCMSConfig();
     return NextResponse.json({ theme: config.theme });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to load theme";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
 export async function POST(req: Request) {
+  const unauthorized = requireCMSAuth(req);
+  if (unauthorized) return unauthorized;
+
   try {
-    const body = await req.json();
-    if (body.theme) {
-      const updated = saveThemeData(body.theme);
-      return NextResponse.json({ success: true, theme: updated.theme });
+    const raw = await req.json();
+    const parsed = themePostSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid theme payload", details: parsed.error.flatten() },
+        { status: 400 }
+      );
     }
-    return NextResponse.json({ error: "Missing theme object" }, { status: 400 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+
+    const updated = await saveThemeData(parsed.data.theme);
+    return NextResponse.json({ success: true, theme: updated.theme });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Invalid request";
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }

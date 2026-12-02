@@ -125,9 +125,23 @@ export function recordPageView(reqData: {
 /**
  * CRUD Helper Methods
  */
-export function updateProfileData(profile: ProfileData): CMSConfig {
+export function updateProfileData(profile: Partial<ProfileData>): CMSConfig {
   const config = getCMSConfig();
   config.profile = { ...config.profile, ...profile };
+  saveCMSConfig(config);
+  return config;
+}
+
+export function saveSocialsData(socials: { label: string; href: string }[]): CMSConfig {
+  const config = getCMSConfig();
+  config.socials = socials;
+  saveCMSConfig(config);
+  return config;
+}
+
+export function saveStatsData(stats: { num: string; label: string }[]): CMSConfig {
+  const config = getCMSConfig();
+  config.stats = stats;
   saveCMSConfig(config);
   return config;
 }

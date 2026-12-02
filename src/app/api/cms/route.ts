@@ -1,56 +1,53 @@
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
-import { exec } from "child_process";
-import { promisify } from "util";
+import { requireCMSAuth } from "@/lib/cms-auth";
+import { getCMSConfig, saveCMSConfig } from "@/lib/cms-db";
+import { z } from "zod";
+import type { CMSConfig } from "../../../../CMS/types";
 
-const execAsync = promisify(exec);
+const cmsRootPostSchema = z.object({
+  config: z.record(z.unknown()),
+});
 
-const CONFIG_PATH = path.join(process.cwd(), "src", "data", "cms-config.json");
+export async function GET(req: Request) {
+  const unauthorized = requireCMSAuth(req);
+  if (unauthorized) return unauthorized;
 
-export async function GET() {
   try {
-    if (fs.existsSync(CONFIG_PATH)) {
-      const data = fs.readFileSync(CONFIG_PATH, "utf-8");
-      return NextResponse.json({ config: JSON.parse(data) });
-    }
-    return NextResponse.json({ config: null });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const config = await getCMSConfig();
+    return NextResponse.json({ config });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to load CMS config";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
 export async function POST(req: Request) {
+  const unauthorized = requireCMSAuth(req);
+  if (unauthorized) return unauthorized;
+
   try {
-    const body = await req.json();
-
-    if (body.action === "git_commit") {
-      const commitMessage = body.commitMessage || "CMS Update";
-      if (body.config) {
-        fs.writeFileSync(CONFIG_PATH, JSON.stringify(body.config, null, 2), "utf-8");
-      }
-
-      // Execute git operations
-      const cwd = process.cwd();
-      await execAsync(`git add .`, { cwd });
-      await execAsync(`git commit -m "${commitMessage.replace(/"/g, '\\"')}"`, { cwd }).catch((e) => {
-        // Allow if nothing to commit
-        console.warn("Git commit output:", e.message);
-      });
-      await execAsync(`git push origin main`, { cwd }).catch((e) => {
-        console.warn("Git push warning:", e.message);
-      });
-
-      return NextResponse.json({ success: true, message: "Committed and pushed to GitHub" });
+    const raw = await req.json();
+    const parsed = cmsRootPostSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid CMS configuration payload", details: parsed.error.flatten() },
+        { status: 400 }
+      );
     }
 
-    if (body.config) {
-      fs.writeFileSync(CONFIG_PATH, JSON.stringify(body.config, null, 2), "utf-8");
-      return NextResponse.json({ success: true });
+    const current = await getCMSConfig();
+    const nextConfig: CMSConfig = {
+      ...current,
+      ...(parsed.data.config as Partial<CMSConfig>),
+    };
+    const saved = await saveCMSConfig(nextConfig);
+    if (!saved) {
+      return NextResponse.json({ error: "Failed to persist CMS configuration" }, { status: 500 });
     }
 
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Invalid request";
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }
