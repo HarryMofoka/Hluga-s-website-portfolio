@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useRevealOnScroll } from "@/hooks/use-reveal";
 import { ContactSection, SiteFooter } from "@/components/SiteFooter";
-import { experiences, skills } from "@/data/portfolio";
+import { skills } from "@/data/portfolio";
+import { useCMS } from "@/context/CMSContext";
 
 export default function ExperiencePage() {
   useRevealOnScroll();
+  const { config } = useCMS();
+  const experiences = config.experiences || [];
   return (
     <>
       <section className="section page-top">

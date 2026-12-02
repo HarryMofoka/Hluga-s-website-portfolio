@@ -35,8 +35,8 @@ export function SiteNav() {
         <div className="inner">
           <Link href="/" aria-label="Home">
             <img
-              src="https://framerusercontent.com/images/VMcS7YYTM5PXfXvlHc9u3hSCMM.svg"
-              alt=""
+              src="/images/hluga-mark.svg"
+              alt="HLUGA brand mark"
               width={32}
               height={32}
             />

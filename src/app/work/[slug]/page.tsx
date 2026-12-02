@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRevealOnScroll } from "@/hooks/use-reveal";
 import { ContactSection, SiteFooter } from "@/components/SiteFooter";
-import { getProject, projects } from "@/data/portfolio";
+import { useCMS } from "@/context/CMSContext";
 
 export default function ProjectPage() {
   useRevealOnScroll();
+  const { config } = useCMS();
+  const projects = config.projects || [];
   const params = useParams();
   const slug = typeof params?.slug === "string" ? params.slug : "";
-  const project = getProject(slug);
+  const project = projects.find((p) => p.slug === slug);
 
   if (!project) {
     return (
@@ -44,7 +46,7 @@ export default function ProjectPage() {
 
         <div className="case-hero reveal-up delay-2">
           <img
-            src={typeof project.image === "string" ? project.image : project.image?.src}
+            src={project.image}
             alt={`${project.title} interface`}
             width={1200}
             height={800}

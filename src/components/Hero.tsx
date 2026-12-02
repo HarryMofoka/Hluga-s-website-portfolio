@@ -5,10 +5,8 @@ import { useEffect, useRef } from "react";
 import { CtaButton } from "./CtaButton";
 import { useCMS } from "@/context/CMSContext";
 
-const BASE_IMG =
-  "https://soft-zoom-63098134.figma.site/_assets/v11/5c9f982199fde1d9b85a20e5396f0fa7bacaf9a3.png?w=2560";
-const REVEAL_IMG =
-  "https://soft-zoom-63098134.figma.site/_assets/v11/6be2165e31648955b4e071f4cf2a50bc572b9bfd.png?w=1536";
+const BASE_IMG = "/images/hero-base.svg";
+const REVEAL_IMG = "/images/hero-reveal.svg";
 const SPOTLIGHT_R = 260;
 
 export function Hero() {

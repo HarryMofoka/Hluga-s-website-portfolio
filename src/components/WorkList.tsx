@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { Project } from "@/data/portfolio";
+import type { ProjectItem } from "../../CMS/types";
 
 /**
  * Work list with the mouse-following preview image, matching the original site.
  */
-export function WorkList({ items }: { items: Project[] }) {
+export function WorkList({ items }: { items: ProjectItem[] }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
 
@@ -72,7 +72,7 @@ export function WorkList({ items }: { items: Project[] }) {
         {items.map((project) => (
           <img
             key={project.slug}
-            src={typeof project.image === "string" ? project.image : project.image?.src}
+            src={project.image}
             alt=""
             loading="lazy"
             width={1200}

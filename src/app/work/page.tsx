@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useRevealOnScroll } from "@/hooks/use-reveal";
 import { ContactSection, SiteFooter } from "@/components/SiteFooter";
 import { WorkList } from "@/components/WorkList";
-import { projects, featuredProjects } from "@/data/portfolio";
+import { useCMS } from "@/context/CMSContext";
 
 export default function WorkPage() {
   useRevealOnScroll();
+  const { config } = useCMS();
+  const projects = config.projects || [];
+  const featuredProjects = projects.filter((p) => p.featured);
   const rest = projects.filter((p) => !p.featured);
 
   return (
@@ -45,7 +48,7 @@ export default function WorkPage() {
             >
               <div className="work-card-media">
                 <img
-                  src={typeof project.image === "string" ? project.image : project.image?.src}
+                  src={project.image}
                   alt={`${project.title} interface`}
                   loading="lazy"
                   width={1200}

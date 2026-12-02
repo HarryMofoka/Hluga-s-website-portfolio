@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { CMSConfig, ProjectItem, ServiceItem, ExperienceItem } from "../types";
+import React, { useEffect, useState } from "react";
+import { CMSConfig, ProjectItem, ServiceItem, ExperienceItem, SocialItem, StatItem } from "../types";
 import { Plus, Trash2, Edit2, Save, User, Briefcase, Wrench, Calendar, Share2, Check } from "lucide-react";
 
 interface ContentManagerTabProps {
@@ -12,17 +12,30 @@ interface ContentManagerTabProps {
 export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({ config, onUpdate }) => {
   const [subTab, setSubTab] = useState<"profile" | "projects" | "services" | "experience" | "socials">("profile");
 
-  // Profile Form State
+  // Synced state hydrated from CMS config
   const [profileForm, setProfileForm] = useState(config.profile);
-
-  // Projects State
   const [projectsList, setProjectsList] = useState<ProjectItem[]>(config.projects);
+  const [servicesList, setServicesList] = useState<ServiceItem[]>(config.services);
+  const [experienceList, setExperienceList] = useState<ExperienceItem[]>(config.experiences);
+  const [socialsList, setSocialsList] = useState<SocialItem[]>(config.socials);
+  const [statsList, setStatsList] = useState<StatItem[]>(config.stats);
+
+  useEffect(() => {
+    setProfileForm(config.profile);
+    setProjectsList(config.projects);
+    setServicesList(config.services);
+    setExperienceList(config.experiences);
+    setSocialsList(config.socials);
+    setStatsList(config.stats);
+  }, [config]);
+
   const [editingProjectIndex, setEditingProjectIndex] = useState<number | null>(null);
   const [projectForm, setProjectForm] = useState<Partial<ProjectItem>>({
     title: "",
     slug: "",
     role: "",
     client: "",
+    image: "/images/work-ecommerce.jpg",
     year: "2026",
     duration: "4 weeks",
     summary: "",
@@ -34,8 +47,7 @@ export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({ config, on
     featured: true,
   });
 
-  // Services State
-  const [servicesList, setServicesList] = useState<ServiceItem[]>(config.services);
+  const [editingServiceIndex, setEditingServiceIndex] = useState<number | null>(null);
   const [serviceForm, setServiceForm] = useState<Partial<ServiceItem>>({
     name: "",
     slug: "",
@@ -44,10 +56,8 @@ export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({ config, on
     includes: [],
     tools: [],
   });
-  const [editingServiceIndex, setEditingServiceIndex] = useState<number | null>(null);
 
-  // Experience State
-  const [experienceList, setExperienceList] = useState<ExperienceItem[]>(config.experiences);
+  const [editingExpIndex, setEditingExpIndex] = useState<number | null>(null);
   const [expForm, setExpForm] = useState<Partial<ExperienceItem>>({
     year: "",
     role: "",
@@ -55,7 +65,12 @@ export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({ config, on
     summary: "",
     points: [],
   });
-  const [editingExpIndex, setEditingExpIndex] = useState<number | null>(null);
+
+  const [socialForm, setSocialForm] = useState<SocialItem>({ label: "", href: "" });
+  const [editingSocialIndex, setEditingSocialIndex] = useState<number | null>(null);
+
+  const [statForm, setStatForm] = useState<StatItem>({ num: "", label: "" });
+  const [editingStatIndex, setEditingStatIndex] = useState<number | null>(null);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
 
@@ -70,40 +85,39 @@ export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({ config, on
     triggerSaveNotification();
   };
 
-  // Project Handlers
+  // Project CRUD
   const handleSaveProject = () => {
-    if (!projectForm.title) return;
-    const slug = projectForm.slug || projectForm.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    if (!projectForm.title?.trim()) return;
+    const slug =
+      projectForm.slug?.trim() ||
+      projectForm.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const newProj: ProjectItem = {
       slug,
-      title: projectForm.title || "New Project",
-      role: projectForm.role || "Frontend Development",
-      image: projectForm.image || "/work-ecommerce.jpg",
-      year: projectForm.year || "2026",
-      client: projectForm.client || "Client Name",
-      duration: projectForm.duration || "4 weeks",
+      title: projectForm.title.trim(),
+      role: projectForm.role?.trim() || "Frontend Development",
+      image: projectForm.image?.trim() || "/images/work-ecommerce.jpg",
+      year: projectForm.year?.trim() || "2026",
+      client: projectForm.client?.trim() || "Client Name",
+      duration: projectForm.duration?.trim() || "4 weeks",
       stack: projectForm.stack && projectForm.stack.length > 0 ? projectForm.stack : ["React", "TypeScript"],
-      summary: projectForm.summary || "Project summary description",
-      problem: projectForm.problem || "Problem statement",
-      approach: projectForm.approach || "Approach taken",
-      outcome: projectForm.outcome || "Outcome achieved",
-      highlights: projectForm.highlights || ["Feature 1", "Feature 2"],
-      metrics: projectForm.metrics || [{ num: "100%", label: "Satisfaction" }],
+      summary: projectForm.summary?.trim() || "Project summary description",
+      problem: projectForm.problem?.trim() || "Problem statement",
+      approach: projectForm.approach?.trim() || "Approach taken",
+      outcome: projectForm.outcome?.trim() || "Outcome achieved",
+      highlights: projectForm.highlights?.length ? projectForm.highlights : ["Key deliverable"],
+      metrics: projectForm.metrics?.length ? projectForm.metrics : [{ num: "100%", label: "Satisfaction" }],
       featured: projectForm.featured ?? true,
     };
 
-    let updatedProjects: ProjectItem[];
-    if (editingProjectIndex !== null) {
-      updatedProjects = [...projectsList];
-      updatedProjects[editingProjectIndex] = newProj;
-    } else {
-      updatedProjects = [newProj, ...projectsList];
-    }
+    const updatedProjects =
+      editingProjectIndex !== null
+        ? projectsList.map((p, i) => (i === editingProjectIndex ? newProj : p))
+        : [newProj, ...projectsList];
 
     setProjectsList(updatedProjects);
     onUpdate({ projects: updatedProjects });
     setEditingProjectIndex(null);
-    setProjectForm({ title: "", summary: "", problem: "", approach: "", outcome: "" });
+    setProjectForm({ title: "", slug: "", role: "", image: "/images/work-ecommerce.jpg", summary: "", problem: "", approach: "", outcome: "", featured: true });
     triggerSaveNotification();
   };
 
@@ -119,32 +133,36 @@ export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({ config, on
     triggerSaveNotification();
   };
 
-  // Service Handlers
+  // Service CRUD
   const handleSaveService = () => {
-    if (!serviceForm.name) return;
-    const slug = serviceForm.slug || serviceForm.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    if (!serviceForm.name?.trim()) return;
+    const slug =
+      serviceForm.slug?.trim() ||
+      serviceForm.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const newService: ServiceItem = {
       slug,
-      name: serviceForm.name,
-      desc: serviceForm.desc || "",
-      intro: serviceForm.intro || "",
-      includes: serviceForm.includes || ["Deliverable 1"],
-      tools: serviceForm.tools || ["React"],
+      name: serviceForm.name.trim(),
+      desc: serviceForm.desc?.trim() || "",
+      intro: serviceForm.intro?.trim() || "",
+      includes: serviceForm.includes?.length ? serviceForm.includes : ["Deliverable 1"],
+      tools: serviceForm.tools?.length ? serviceForm.tools : ["React"],
     };
 
-    let updated: ServiceItem[];
-    if (editingServiceIndex !== null) {
-      updated = [...servicesList];
-      updated[editingServiceIndex] = newService;
-    } else {
-      updated = [...servicesList, newService];
-    }
+    const updated =
+      editingServiceIndex !== null
+        ? servicesList.map((s, i) => (i === editingServiceIndex ? newService : s))
+        : [...servicesList, newService];
 
     setServicesList(updated);
     onUpdate({ services: updated });
     setEditingServiceIndex(null);
-    setServiceForm({ name: "", desc: "", intro: "" });
+    setServiceForm({ name: "", slug: "", desc: "", intro: "", includes: [], tools: [] });
     triggerSaveNotification();
+  };
+
+  const handleEditService = (idx: number) => {
+    setEditingServiceIndex(idx);
+    setServiceForm(servicesList[idx]);
   };
 
   const handleDeleteService = (idx: number) => {
@@ -154,30 +172,32 @@ export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({ config, on
     triggerSaveNotification();
   };
 
-  // Experience Handlers
+  // Experience CRUD
   const handleSaveExperience = () => {
-    if (!expForm.role) return;
+    if (!expForm.role?.trim()) return;
     const newExp: ExperienceItem = {
-      year: expForm.year || "2026",
-      role: expForm.role,
-      company: expForm.company || "",
-      summary: expForm.summary || "",
-      points: expForm.points || ["Achievement 1"],
+      year: expForm.year?.trim() || "2026",
+      role: expForm.role.trim(),
+      company: expForm.company?.trim() || "Company",
+      summary: expForm.summary?.trim() || "",
+      points: expForm.points?.length ? expForm.points : ["Key responsibility"],
     };
 
-    let updated: ExperienceItem[];
-    if (editingExpIndex !== null) {
-      updated = [...experienceList];
-      updated[editingExpIndex] = newExp;
-    } else {
-      updated = [newExp, ...experienceList];
-    }
+    const updated =
+      editingExpIndex !== null
+        ? experienceList.map((e, i) => (i === editingExpIndex ? newExp : e))
+        : [newExp, ...experienceList];
 
     setExperienceList(updated);
     onUpdate({ experiences: updated });
     setEditingExpIndex(null);
-    setExpForm({ role: "", company: "", year: "", summary: "" });
+    setExpForm({ year: "", role: "", company: "", summary: "", points: [] });
     triggerSaveNotification();
+  };
+
+  const handleEditExperience = (idx: number) => {
+    setEditingExpIndex(idx);
+    setExpForm(experienceList[idx]);
   };
 
   const handleDeleteExperience = (idx: number) => {
@@ -187,373 +207,182 @@ export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({ config, on
     triggerSaveNotification();
   };
 
+  // Socials CRUD
+  const handleSaveSocial = () => {
+    if (!socialForm.label.trim() || !socialForm.href.trim()) return;
+    const nextItem: SocialItem = {
+      label: socialForm.label.trim(),
+      href: socialForm.href.trim(),
+    };
+    const updated =
+      editingSocialIndex !== null
+        ? socialsList.map((s, i) => (i === editingSocialIndex ? nextItem : s))
+        : [...socialsList, nextItem];
+
+    setSocialsList(updated);
+    onUpdate({ socials: updated });
+    setEditingSocialIndex(null);
+    setSocialForm({ label: "", href: "" });
+    triggerSaveNotification();
+  };
+
+  const handleDeleteSocial = (idx: number) => {
+    const updated = socialsList.filter((_, i) => i !== idx);
+    setSocialsList(updated);
+    onUpdate({ socials: updated });
+    triggerSaveNotification();
+  };
+
+  // Stats CRUD
+  const handleSaveStat = () => {
+    if (!statForm.num.trim() || !statForm.label.trim()) return;
+    const nextItem: StatItem = {
+      num: statForm.num.trim(),
+      label: statForm.label.trim(),
+    };
+    const updated =
+      editingStatIndex !== null
+        ? statsList.map((s, i) => (i === editingStatIndex ? nextItem : s))
+        : [...statsList, nextItem];
+
+    setStatsList(updated);
+    onUpdate({ stats: updated });
+    setEditingStatIndex(null);
+    setStatForm({ num: "", label: "" });
+    triggerSaveNotification();
+  };
+
+  const handleDeleteStat = (idx: number) => {
+    const updated = statsList.filter((_, i) => i !== idx);
+    setStatsList(updated);
+    onUpdate({ stats: updated });
+    triggerSaveNotification();
+  };
+
   return (
-    <div className="cms-tab-content">
-      {/* Header & Subtabs */}
-      <div className="cms-card-header" style={{ marginBottom: "1.5rem" }}>
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
         <div>
-          <h2 style={{ fontSize: "1.5rem", fontWeight: 800, margin: 0 }}>
-            Content Manager
-          </h2>
-          <p style={{ color: "var(--hl-muted)", fontSize: "0.85rem", marginTop: "0.25rem" }}>
-            Add, update, or remove profile information, projects, services & experiences
+          <h1 style={{ fontSize: "1.6rem", fontWeight: 700, margin: 0 }}>Content Manager</h1>
+          <p style={{ color: "var(--hl-muted)", fontSize: "0.9rem", margin: "0.25rem 0 0" }}>
+            Edit profile bio, projects, services, experience, socials, and stats across the entire site.
           </p>
         </div>
+
         {savedSuccess && (
-          <div
-            style={{
-              background: "#22c55e",
-              color: "#000",
-              padding: "0.4rem 0.8rem",
-              borderRadius: "6px",
-              fontWeight: 700,
-              fontSize: "0.8rem",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.4rem",
-            }}
-          >
-            <Check size={16} /> Saved to Site!
+          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#48bb78", fontWeight: 600, fontSize: "0.9rem" }}>
+            <Check size={18} /> Changes saved
           </div>
         )}
       </div>
 
-      {/* Sub Navigation Bar */}
-      <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.5rem", flexWrap: "wrap" }}>
-        <button
-          onClick={() => setSubTab("profile")}
-          className={`cms-btn ${subTab === "profile" ? "" : "cms-btn-secondary"}`}
-        >
-          <User size={16} /> Profile & Bio
+      {/* Sub Tabs */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1.5rem", borderBottom: "1px solid var(--hl-line)", paddingBottom: "0.75rem" }}>
+        <button className={`cms-tab-btn ${subTab === "profile" ? "active" : ""}`} onClick={() => setSubTab("profile")}>
+          <User size={16} /> Profile &amp; Bio
         </button>
-        <button
-          onClick={() => setSubTab("projects")}
-          className={`cms-btn ${subTab === "projects" ? "" : "cms-btn-secondary"}`}
-        >
+        <button className={`cms-tab-btn ${subTab === "projects" ? "active" : ""}`} onClick={() => setSubTab("projects")}>
           <Briefcase size={16} /> Projects ({projectsList.length})
         </button>
-        <button
-          onClick={() => setSubTab("services")}
-          className={`cms-btn ${subTab === "services" ? "" : "cms-btn-secondary"}`}
-        >
+        <button className={`cms-tab-btn ${subTab === "services" ? "active" : ""}`} onClick={() => setSubTab("services")}>
           <Wrench size={16} /> Services ({servicesList.length})
         </button>
-        <button
-          onClick={() => setSubTab("experience")}
-          className={`cms-btn ${subTab === "experience" ? "" : "cms-btn-secondary"}`}
-        >
+        <button className={`cms-tab-btn ${subTab === "experience" ? "active" : ""}`} onClick={() => setSubTab("experience")}>
           <Calendar size={16} /> Experience ({experienceList.length})
+        </button>
+        <button className={`cms-tab-btn ${subTab === "socials" ? "active" : ""}`} onClick={() => setSubTab("socials")}>
+          <Share2 size={16} /> Socials &amp; Stats
         </button>
       </div>
 
-      {/* SUBTAB 1: PROFILE & BIO */}
+      {/* PROFILE TAB */}
       {subTab === "profile" && (
         <div className="cms-card">
-          <h3 className="cms-card-title" style={{ marginBottom: "1.25rem" }}>
-            <User size={18} color="var(--hl-accent)" /> Personal & Profile Information
-          </h3>
-
+          <h2 className="cms-card-title">Personal Profile &amp; Identity</h2>
           <div className="cms-grid-2">
             <div className="cms-form-group">
               <label className="cms-label">Full Name</label>
-              <input
-                type="text"
-                className="cms-input"
-                value={profileForm.name}
-                onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-              />
+              <input className="cms-input" value={profileForm.name} onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })} />
             </div>
             <div className="cms-form-group">
-              <label className="cms-label">Brand / Logo Title</label>
-              <input
-                type="text"
-                className="cms-input"
-                value={profileForm.brand}
-                onChange={(e) => setProfileForm({ ...profileForm, brand: e.target.value })}
-              />
+              <label className="cms-label">Brand Mark</label>
+              <input className="cms-input" value={profileForm.brand} onChange={(e) => setProfileForm({ ...profileForm, brand: e.target.value })} />
             </div>
-          </div>
-
-          <div className="cms-grid-2">
             <div className="cms-form-group">
-              <label className="cms-label">Developer Role</label>
-              <input
-                type="text"
-                className="cms-input"
-                value={profileForm.role}
-                onChange={(e) => setProfileForm({ ...profileForm, role: e.target.value })}
-              />
+              <label className="cms-label">Primary Role</label>
+              <input className="cms-input" value={profileForm.role} onChange={(e) => setProfileForm({ ...profileForm, role: e.target.value })} />
             </div>
             <div className="cms-form-group">
               <label className="cms-label">Location</label>
-              <input
-                type="text"
-                className="cms-input"
-                value={profileForm.location}
-                onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="cms-grid-2">
-            <div className="cms-form-group">
-              <label className="cms-label">Email Address</label>
-              <input
-                type="email"
-                className="cms-input"
-                value={profileForm.email}
-                onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-              />
+              <input className="cms-input" value={profileForm.location} onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })} />
             </div>
             <div className="cms-form-group">
-              <label className="cms-label">Company / Studio Name</label>
-              <input
-                type="text"
-                className="cms-input"
-                value={profileForm.company}
-                onChange={(e) => setProfileForm({ ...profileForm, company: e.target.value })}
-              />
+              <label className="cms-label">Contact Email</label>
+              <input className="cms-input" value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} />
+            </div>
+            <div className="cms-form-group">
+              <label className="cms-label">Company / Studio</label>
+              <input className="cms-input" value={profileForm.company} onChange={(e) => setProfileForm({ ...profileForm, company: e.target.value })} />
             </div>
           </div>
-
           <div className="cms-form-group">
             <label className="cms-label">Hero Headline</label>
-            <textarea
-              className="cms-textarea"
-              rows={2}
-              value={profileForm.headline}
-              onChange={(e) => setProfileForm({ ...profileForm, headline: e.target.value })}
-            />
+            <input className="cms-input" value={profileForm.headline} onChange={(e) => setProfileForm({ ...profileForm, headline: e.target.value })} />
           </div>
-
           <div className="cms-form-group">
-            <label className="cms-label">About Me Bio</label>
-            <textarea
-              className="cms-textarea"
-              rows={4}
-              value={profileForm.bio}
-              onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
-            />
+            <label className="cms-label">About Bio</label>
+            <textarea className="cms-textarea" value={profileForm.bio} onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })} />
           </div>
-
           <button className="cms-btn" onClick={handleSaveProfile}>
             <Save size={16} /> Save Profile Changes
           </button>
         </div>
       )}
 
-      {/* SUBTAB 2: PROJECTS */}
+      {/* PROJECTS TAB */}
       {subTab === "projects" && (
-        <div>
-          {/* Add / Edit Project Form */}
-          <div className="cms-card" style={{ marginBottom: "1.5rem" }}>
-            <h3 className="cms-card-title" style={{ marginBottom: "1.25rem" }}>
-              {editingProjectIndex !== null ? (
-                <>
-                  <Edit2 size={18} color="var(--hl-accent)" /> Edit Project
-                </>
-              ) : (
-                <>
-                  <Plus size={18} color="var(--hl-accent)" /> Add New Project
-                </>
-              )}
-            </h3>
-
-            <div className="cms-grid-2">
-              <div className="cms-form-group">
-                <label className="cms-label">Project Title</label>
-                <input
-                  type="text"
-                  className="cms-input"
-                  placeholder="e.g. E-Commerce Platform"
-                  value={projectForm.title}
-                  onChange={(e) => setProjectForm({ ...projectForm, title: e.target.value })}
-                />
-              </div>
-              <div className="cms-form-group">
-                <label className="cms-label">Role / Category</label>
-                <input
-                  type="text"
-                  className="cms-input"
-                  placeholder="e.g. React & Next.js"
-                  value={projectForm.role}
-                  onChange={(e) => setProjectForm({ ...projectForm, role: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <div className="cms-grid-2">
-              <div className="cms-form-group">
-                <label className="cms-label">Client</label>
-                <input
-                  type="text"
-                  className="cms-input"
-                  placeholder="e.g. Retail startup, Sandton"
-                  value={projectForm.client}
-                  onChange={(e) => setProjectForm({ ...projectForm, client: e.target.value })}
-                />
-              </div>
-              <div className="cms-form-group">
-                <label className="cms-label">Year & Duration</label>
-                <div style={{ display: "flex", gap: "0.5rem" }}>
-                  <input
-                    type="text"
-                    className="cms-input"
-                    placeholder="2026"
-                    value={projectForm.year}
-                    onChange={(e) => setProjectForm({ ...projectForm, year: e.target.value })}
-                  />
-                  <input
-                    type="text"
-                    className="cms-input"
-                    placeholder="12 weeks"
-                    value={projectForm.duration}
-                    onChange={(e) => setProjectForm({ ...projectForm, duration: e.target.value })}
-                  />
-                </div>
-              </div>
-            </div>
-
+        <div className="cms-grid-2">
+          <div className="cms-card">
+            <h2 className="cms-card-title">
+              {editingProjectIndex !== null ? "Edit Project" : "Add New Project"}
+            </h2>
             <div className="cms-form-group">
-              <label className="cms-label">Summary Overview</label>
-              <textarea
-                className="cms-textarea"
-                rows={2}
-                placeholder="Brief summary of what this project accomplishes"
-                value={projectForm.summary}
-                onChange={(e) => setProjectForm({ ...projectForm, summary: e.target.value })}
-              />
+              <label className="cms-label">Project Title</label>
+              <input className="cms-input" value={projectForm.title || ""} onChange={(e) => setProjectForm({ ...projectForm, title: e.target.value })} placeholder="e.g. Fintech App" />
             </div>
-
             <div className="cms-grid-2">
               <div className="cms-form-group">
-                <label className="cms-label">Problem Statement</label>
-                <textarea
-                  className="cms-textarea"
-                  rows={3}
-                  value={projectForm.problem}
-                  onChange={(e) => setProjectForm({ ...projectForm, problem: e.target.value })}
-                />
+                <label className="cms-label">Role / Stack</label>
+                <input className="cms-input" value={projectForm.role || ""} onChange={(e) => setProjectForm({ ...projectForm, role: e.target.value })} placeholder="e.g. React & Next.js" />
               </div>
               <div className="cms-form-group">
-                <label className="cms-label">Approach & Solution</label>
-                <textarea
-                  className="cms-textarea"
-                  rows={3}
-                  value={projectForm.approach}
-                  onChange={(e) => setProjectForm({ ...projectForm, approach: e.target.value })}
-                />
+                <label className="cms-label">Year</label>
+                <input className="cms-input" value={projectForm.year || ""} onChange={(e) => setProjectForm({ ...projectForm, year: e.target.value })} />
               </div>
             </div>
-
             <div className="cms-form-group">
-              <label className="cms-label">Outcome & Results</label>
-              <textarea
-                className="cms-textarea"
-                rows={2}
-                value={projectForm.outcome}
-                onChange={(e) => setProjectForm({ ...projectForm, outcome: e.target.value })}
-              />
+              <label className="cms-label">Image Path</label>
+              <input className="cms-input" value={projectForm.image || ""} onChange={(e) => setProjectForm({ ...projectForm, image: e.target.value })} placeholder="/images/work-ecommerce.jpg" />
             </div>
-
-            <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+            <div className="cms-form-group">
+              <label className="cms-label">Summary</label>
+              <textarea className="cms-textarea" value={projectForm.summary || ""} onChange={(e) => setProjectForm({ ...projectForm, summary: e.target.value })} />
+            </div>
+            <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", marginBottom: "1rem" }}>
+              <input
+                id="proj-featured"
+                type="checkbox"
+                checked={projectForm.featured ?? true}
+                onChange={(e) => setProjectForm({ ...projectForm, featured: e.target.checked })}
+              />
+              <label htmlFor="proj-featured" className="cms-label" style={{ margin: 0 }}>Featured on Home Page</label>
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
               <button className="cms-btn" onClick={handleSaveProject}>
-                <Save size={16} /> {editingProjectIndex !== null ? "Update Project" : "Add Project"}
+                <Plus size={16} /> {editingProjectIndex !== null ? "Update Project" : "Add Project"}
               </button>
               {editingProjectIndex !== null && (
-                <button
-                  className="cms-btn cms-btn-secondary"
-                  onClick={() => {
-                    setEditingProjectIndex(null);
-                    setProjectForm({ title: "" });
-                  }}
-                >
-                  Cancel Edit
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Existing Projects List */}
-          <div className="cms-card">
-            <h3 className="cms-card-title" style={{ marginBottom: "1rem" }}>
-              Existing Portfolio Projects ({projectsList.length})
-            </h3>
-
-            {projectsList.map((proj, idx) => (
-              <div key={proj.slug + idx} className="cms-item-card">
-                <div className="cms-item-info">
-                  <div className="cms-item-title">{proj.title}</div>
-                  <div className="cms-item-sub">
-                    {proj.role} • {proj.year} • Client: {proj.client}
-                  </div>
-                </div>
-                <div className="cms-item-actions">
-                  <button className="cms-btn cms-btn-secondary" onClick={() => handleEditProject(idx)}>
-                    <Edit2 size={14} /> Edit
-                  </button>
-                  <button className="cms-btn cms-btn-danger" onClick={() => handleDeleteProject(idx)}>
-                    <Trash2 size={14} /> Remove
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* SUBTAB 3: SERVICES */}
-      {subTab === "services" && (
-        <div>
-          <div className="cms-card" style={{ marginBottom: "1.5rem" }}>
-            <h3 className="cms-card-title" style={{ marginBottom: "1.25rem" }}>
-              {editingServiceIndex !== null ? "Edit Service" : "Add New Service"}
-            </h3>
-
-            <div className="cms-form-group">
-              <label className="cms-label">Service Title</label>
-              <input
-                type="text"
-                className="cms-input"
-                placeholder="e.g. Fullstack Web Engineering"
-                value={serviceForm.name}
-                onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })}
-              />
-            </div>
-
-            <div className="cms-form-group">
-              <label className="cms-label">Short Description</label>
-              <input
-                type="text"
-                className="cms-input"
-                placeholder="e.g. Designing and shipping high-performance web products."
-                value={serviceForm.desc}
-                onChange={(e) => setServiceForm({ ...serviceForm, desc: e.target.value })}
-              />
-            </div>
-
-            <div className="cms-form-group">
-              <label className="cms-label">Detailed Intro</label>
-              <textarea
-                className="cms-textarea"
-                rows={3}
-                value={serviceForm.intro}
-                onChange={(e) => setServiceForm({ ...serviceForm, intro: e.target.value })}
-              />
-            </div>
-
-            <div style={{ display: "flex", gap: "1rem" }}>
-              <button className="cms-btn" onClick={handleSaveService}>
-                <Save size={16} /> Save Service
-              </button>
-              {editingServiceIndex !== null && (
-                <button
-                  className="cms-btn cms-btn-secondary"
-                  onClick={() => {
-                    setEditingServiceIndex(null);
-                    setServiceForm({ name: "" });
-                  }}
-                >
+                <button className="cms-btn cms-btn-outline" onClick={() => { setEditingProjectIndex(null); setProjectForm({}); }}>
                   Cancel
                 </button>
               )}
@@ -561,104 +390,227 @@ export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({ config, on
           </div>
 
           <div className="cms-card">
-            <h3 className="cms-card-title" style={{ marginBottom: "1rem" }}>
-              Current Services ({servicesList.length})
-            </h3>
-            {servicesList.map((s, idx) => (
-              <div key={s.slug + idx} className="cms-item-card">
-                <div className="cms-item-info">
-                  <div className="cms-item-title">{s.name}</div>
-                  <div className="cms-item-sub">{s.desc}</div>
+            <h2 className="cms-card-title">Existing Projects</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              {projectsList.map((proj, idx) => (
+                <div key={proj.slug} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.75rem", background: "var(--hl-bg-elevated)", borderRadius: 6 }}>
+                  <div>
+                    <strong>{proj.title}</strong>
+                    <div style={{ fontSize: "0.8rem", color: "var(--hl-muted)" }}>
+                      {proj.role} · {proj.year} {proj.featured ? "· Featured" : ""}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: "0.4rem" }}>
+                    <button className="cms-btn cms-btn-outline" onClick={() => handleEditProject(idx)} aria-label={`Edit ${proj.title}`}>
+                      <Edit2 size={14} />
+                    </button>
+                    <button className="cms-btn cms-btn-outline" onClick={() => handleDeleteProject(idx)} aria-label={`Delete ${proj.title}`}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
-                <div className="cms-item-actions">
-                  <button className="cms-btn cms-btn-danger" onClick={() => handleDeleteService(idx)}>
-                    <Trash2 size={14} /> Remove
-                  </button>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       )}
 
-      {/* SUBTAB 4: EXPERIENCE */}
-      {subTab === "experience" && (
-        <div>
-          <div className="cms-card" style={{ marginBottom: "1.5rem" }}>
-            <h3 className="cms-card-title" style={{ marginBottom: "1.25rem" }}>
-              {editingExpIndex !== null ? "Edit Experience Entry" : "Add Experience Entry"}
-            </h3>
-
-            <div className="cms-grid-2">
-              <div className="cms-form-group">
-                <label className="cms-label">Role Title</label>
-                <input
-                  type="text"
-                  className="cms-input"
-                  placeholder="e.g. Senior Frontend Engineer"
-                  value={expForm.role}
-                  onChange={(e) => setExpForm({ ...expForm, role: e.target.value })}
-                />
-              </div>
-              <div className="cms-form-group">
-                <label className="cms-label">Company / Entity</label>
-                <input
-                  type="text"
-                  className="cms-input"
-                  placeholder="e.g. Nexlink Solutions ZA"
-                  value={expForm.company}
-                  onChange={(e) => setExpForm({ ...expForm, company: e.target.value })}
-                />
-              </div>
-            </div>
-
+      {/* SERVICES TAB */}
+      {subTab === "services" && (
+        <div className="cms-grid-2">
+          <div className="cms-card">
+            <h2 className="cms-card-title">
+              {editingServiceIndex !== null ? "Edit Service" : "Add New Service"}
+            </h2>
             <div className="cms-form-group">
-              <label className="cms-label">Year / Duration</label>
-              <input
-                type="text"
-                className="cms-input"
-                placeholder="e.g. 2025 - Present"
-                value={expForm.year}
-                onChange={(e) => setExpForm({ ...expForm, year: e.target.value })}
-              />
+              <label className="cms-label">Service Name</label>
+              <input className="cms-input" value={serviceForm.name || ""} onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })} />
             </div>
-
             <div className="cms-form-group">
-              <label className="cms-label">Summary</label>
-              <textarea
-                className="cms-textarea"
-                rows={3}
-                value={expForm.summary}
-                onChange={(e) => setExpForm({ ...expForm, summary: e.target.value })}
-              />
+              <label className="cms-label">Short Description</label>
+              <input className="cms-input" value={serviceForm.desc || ""} onChange={(e) => setServiceForm({ ...serviceForm, desc: e.target.value })} />
             </div>
-
-            <div style={{ display: "flex", gap: "1rem" }}>
-              <button className="cms-btn" onClick={handleSaveExperience}>
-                <Save size={16} /> Save Experience
+            <div className="cms-form-group">
+              <label className="cms-label">Detailed Intro</label>
+              <textarea className="cms-textarea" value={serviceForm.intro || ""} onChange={(e) => setServiceForm({ ...serviceForm, intro: e.target.value })} />
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <button className="cms-btn" onClick={handleSaveService}>
+                <Save size={16} /> {editingServiceIndex !== null ? "Update Service" : "Add Service"}
               </button>
+              {editingServiceIndex !== null && (
+                <button className="cms-btn cms-btn-outline" onClick={() => { setEditingServiceIndex(null); setServiceForm({}); }}>
+                  Cancel
+                </button>
+              )}
             </div>
           </div>
 
           <div className="cms-card">
-            <h3 className="cms-card-title" style={{ marginBottom: "1rem" }}>
-              Experience Timeline ({experienceList.length})
-            </h3>
-            {experienceList.map((exp, idx) => (
-              <div key={exp.role + idx} className="cms-item-card">
-                <div className="cms-item-info">
-                  <div className="cms-item-title">{exp.role}</div>
-                  <div className="cms-item-sub">
-                    {exp.company} ({exp.year})
+            <h2 className="cms-card-title">Existing Services</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              {servicesList.map((srv, idx) => (
+                <div key={srv.slug} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.75rem", background: "var(--hl-bg-elevated)", borderRadius: 6 }}>
+                  <div>
+                    <strong>{srv.name}</strong>
+                    <div style={{ fontSize: "0.8rem", color: "var(--hl-muted)" }}>{srv.desc}</div>
+                  </div>
+                  <div style={{ display: "flex", gap: "0.4rem" }}>
+                    <button className="cms-btn cms-btn-outline" onClick={() => handleEditService(idx)} aria-label={`Edit ${srv.name}`}>
+                      <Edit2 size={14} />
+                    </button>
+                    <button className="cms-btn cms-btn-outline" onClick={() => handleDeleteService(idx)} aria-label={`Delete ${srv.name}`}>
+                      <Trash2 size={14} />
+                    </button>
                   </div>
                 </div>
-                <div className="cms-item-actions">
-                  <button className="cms-btn cms-btn-danger" onClick={() => handleDeleteExperience(idx)}>
-                    <Trash2 size={14} /> Remove
-                  </button>
-                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EXPERIENCE TAB */}
+      {subTab === "experience" && (
+        <div className="cms-grid-2">
+          <div className="cms-card">
+            <h2 className="cms-card-title">
+              {editingExpIndex !== null ? "Edit Experience" : "Add Experience"}
+            </h2>
+            <div className="cms-grid-2">
+              <div className="cms-form-group">
+                <label className="cms-label">Period / Year</label>
+                <input className="cms-input" value={expForm.year || ""} onChange={(e) => setExpForm({ ...expForm, year: e.target.value })} placeholder="2025 - Present" />
               </div>
-            ))}
+              <div className="cms-form-group">
+                <label className="cms-label">Company</label>
+                <input className="cms-input" value={expForm.company || ""} onChange={(e) => setExpForm({ ...expForm, company: e.target.value })} />
+              </div>
+            </div>
+            <div className="cms-form-group">
+              <label className="cms-label">Role</label>
+              <input className="cms-input" value={expForm.role || ""} onChange={(e) => setExpForm({ ...expForm, role: e.target.value })} />
+            </div>
+            <div className="cms-form-group">
+              <label className="cms-label">Summary</label>
+              <textarea className="cms-textarea" value={expForm.summary || ""} onChange={(e) => setExpForm({ ...expForm, summary: e.target.value })} />
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <button className="cms-btn" onClick={handleSaveExperience}>
+                <Save size={16} /> {editingExpIndex !== null ? "Update Experience" : "Add Experience"}
+              </button>
+              {editingExpIndex !== null && (
+                <button className="cms-btn cms-btn-outline" onClick={() => { setEditingExpIndex(null); setExpForm({}); }}>
+                  Cancel
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="cms-card">
+            <h2 className="cms-card-title">Experience Timeline</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              {experienceList.map((exp, idx) => (
+                <div key={`${exp.role}-${idx}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.75rem", background: "var(--hl-bg-elevated)", borderRadius: 6 }}>
+                  <div>
+                    <strong>{exp.role}</strong>
+                    <div style={{ fontSize: "0.8rem", color: "var(--hl-muted)" }}>{exp.company} · {exp.year}</div>
+                  </div>
+                  <div style={{ display: "flex", gap: "0.4rem" }}>
+                    <button className="cms-btn cms-btn-outline" onClick={() => handleEditExperience(idx)} aria-label={`Edit ${exp.role}`}>
+                      <Edit2 size={14} />
+                    </button>
+                    <button className="cms-btn cms-btn-outline" onClick={() => handleDeleteExperience(idx)} aria-label={`Delete ${exp.role}`}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SOCIALS & STATS TAB */}
+      {subTab === "socials" && (
+        <div className="cms-grid-2">
+          <div className="cms-card">
+            <h2 className="cms-card-title">Social Links</h2>
+            <div className="cms-form-group">
+              <label className="cms-label">Label</label>
+              <input className="cms-input" value={socialForm.label} onChange={(e) => setSocialForm({ ...socialForm, label: e.target.value })} placeholder="GitHub" />
+            </div>
+            <div className="cms-form-group">
+              <label className="cms-label">URL</label>
+              <input className="cms-input" value={socialForm.href} onChange={(e) => setSocialForm({ ...socialForm, href: e.target.value })} placeholder="https://github.com/HarryMofoka" />
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
+              <button className="cms-btn" onClick={handleSaveSocial}>
+                <Save size={16} /> {editingSocialIndex !== null ? "Update Social" : "Add Social"}
+              </button>
+              {editingSocialIndex !== null && (
+                <button className="cms-btn cms-btn-outline" onClick={() => { setEditingSocialIndex(null); setSocialForm({ label: "", href: "" }); }}>
+                  Cancel
+                </button>
+              )}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              {socialsList.map((soc, idx) => (
+                <div key={`${soc.label}-${idx}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.6rem 0.75rem", background: "var(--hl-bg-elevated)", borderRadius: 6 }}>
+                  <div>
+                    <strong>{soc.label}</strong>
+                    <div style={{ fontSize: "0.75rem", color: "var(--hl-muted)" }}>{soc.href}</div>
+                  </div>
+                  <div style={{ display: "flex", gap: "0.4rem" }}>
+                    <button className="cms-btn cms-btn-outline" onClick={() => { setEditingSocialIndex(idx); setSocialForm(soc); }} aria-label={`Edit ${soc.label}`}>
+                      <Edit2 size={14} />
+                    </button>
+                    <button className="cms-btn cms-btn-outline" onClick={() => handleDeleteSocial(idx)} aria-label={`Delete ${soc.label}`}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="cms-card">
+            <h2 className="cms-card-title">Highlight Stats</h2>
+            <div className="cms-form-group">
+              <label className="cms-label">Metric Value</label>
+              <input className="cms-input" value={statForm.num} onChange={(e) => setStatForm({ ...statForm, num: e.target.value })} placeholder="2025" />
+            </div>
+            <div className="cms-form-group">
+              <label className="cms-label">Label</label>
+              <input className="cms-input" value={statForm.label} onChange={(e) => setStatForm({ ...statForm, label: e.target.value })} placeholder="Sedibeng TVET College Graduate" />
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
+              <button className="cms-btn" onClick={handleSaveStat}>
+                <Save size={16} /> {editingStatIndex !== null ? "Update Stat" : "Add Stat"}
+              </button>
+              {editingStatIndex !== null && (
+                <button className="cms-btn cms-btn-outline" onClick={() => { setEditingStatIndex(null); setStatForm({ num: "", label: "" }); }}>
+                  Cancel
+                </button>
+              )}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              {statsList.map((st, idx) => (
+                <div key={`${st.label}-${idx}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.6rem 0.75rem", background: "var(--hl-bg-elevated)", borderRadius: 6 }}>
+                  <div>
+                    <strong>{st.num}</strong> — {st.label}
+                  </div>
+                  <div style={{ display: "flex", gap: "0.4rem" }}>
+                    <button className="cms-btn cms-btn-outline" onClick={() => { setEditingStatIndex(idx); setStatForm(st); }} aria-label={`Edit ${st.label}`}>
+                      <Edit2 size={14} />
+                    </button>
+                    <button className="cms-btn cms-btn-outline" onClick={() => handleDeleteStat(idx)} aria-label={`Delete ${st.label}`}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

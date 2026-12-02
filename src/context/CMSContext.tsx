@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { CMSConfig } from "../../CMS/types";
 import { defaultCMSConfig } from "../../CMS/utils/defaultData";
 
@@ -16,72 +16,69 @@ interface CMSContextType {
 
 const CMSContext = createContext<CMSContextType | undefined>(undefined);
 
-const LOCAL_STORAGE_KEY = "hluga_cms_config_v1";
+const LOCAL_STORAGE_KEY = "hluga_cms_config_v2";
 
-export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [config, setConfig] = useState<CMSConfig>(defaultCMSConfig);
+export const CMSProvider: React.FC<{
+  children: React.ReactNode;
+  initialConfig?: CMSConfig;
+}> = ({ children, initialConfig }) => {
+  const [config, setConfig] = useState<CMSConfig>(initialConfig ?? defaultCMSConfig);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Check Auth & Fetch CMS Data
+  const hydrateAuthenticatedCMS = useCallback(async () => {
+    try {
+      const [contentRes, themeRes, sectionsRes, analyticsRes] = await Promise.all([
+        fetch("/api/cms/content"),
+        fetch("/api/cms/theme"),
+        fetch("/api/cms/sections"),
+        fetch("/api/cms/analytics"),
+      ]);
+
+      const [contentData, themeData, sectionsData, analyticsData] = await Promise.all([
+        contentRes.ok ? contentRes.json() : null,
+        themeRes.ok ? themeRes.json() : null,
+        sectionsRes.ok ? sectionsRes.json() : null,
+        analyticsRes.ok ? analyticsRes.json() : null,
+      ]);
+
+      setConfig((prev) => ({
+        ...prev,
+        ...(contentData && !contentData.error
+          ? {
+              profile: contentData.profile || prev.profile,
+              projects: contentData.projects || prev.projects,
+              services: contentData.services || prev.services,
+              experiences: contentData.experiences || prev.experiences,
+              socials: contentData.socials || prev.socials,
+              stats: contentData.stats || prev.stats,
+            }
+          : {}),
+        ...(themeData?.theme ? { theme: themeData.theme } : {}),
+        ...(sectionsData?.sections ? { sections: sectionsData.sections } : {}),
+        ...(analyticsData?.analytics ? { analytics: analyticsData.analytics } : {}),
+      }));
+    } catch {
+      // Fall back gracefully to initial server-rendered config
+    }
+  }, []);
+
+  // Check CMS auth status on mount; fetch private CMS endpoints only when authenticated
   useEffect(() => {
-    // Auth Check
     fetch("/api/cms/auth")
-      .then((res) => res.json())
-      .then((data) => {
-        setIsAuthenticated(!!data.authenticated);
-      })
-      .catch(() => {});
-
-    // Data Hydration from Server REST API
-    fetch("/api/cms/content")
-      .then((res) => res.json())
-      .then((serverData) => {
-        if (serverData && !serverData.error) {
-          setConfig((prev) => ({
-            ...prev,
-            profile: serverData.profile || prev.profile,
-            projects: serverData.projects || prev.projects,
-            services: serverData.services || prev.services,
-            experiences: serverData.experiences || prev.experiences,
-            socials: serverData.socials || prev.socials,
-            stats: serverData.stats || prev.stats,
-          }));
-        }
-      })
-      .catch(() => {});
-
-    // Fetch theme & sections
-    fetch("/api/cms/theme")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && data.theme) {
-          setConfig((prev) => ({ ...prev, theme: data.theme }));
-        }
-      })
-      .catch(() => {});
-
-    fetch("/api/cms/sections")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && data.sections) {
-          setConfig((prev) => ({ ...prev, sections: data.sections }));
-        }
-      })
-      .catch(() => {});
-
-    fetch("/api/cms/analytics")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && data.analytics) {
-          setConfig((prev) => ({ ...prev, analytics: data.analytics }));
+      .then((res) => (res.ok ? res.json() : { authenticated: false }))
+      .then(async (data) => {
+        const authed = Boolean(data?.authenticated);
+        setIsAuthenticated(authed);
+        if (authed) {
+          await hydrateAuthenticatedCMS();
         }
       })
       .catch(() => {})
       .finally(() => setIsLoading(false));
-  }, []);
+  }, [hydrateAuthenticatedCMS]);
 
-  // Apply theme variables dynamically to DOM root
+  // Apply theme CSS custom properties dynamically to document root
   useEffect(() => {
     if (!config.theme) return;
     const root = document.documentElement;
@@ -102,10 +99,11 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       if (res.ok) {
         setIsAuthenticated(true);
+        await hydrateAuthenticatedCMS();
         return true;
       }
       return false;
-    } catch (e) {
+    } catch {
       return false;
     }
   };
@@ -120,11 +118,10 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const nextConfig = { ...prev, ...updatedPartial };
       try {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextConfig));
-      } catch (e) {
-        console.error(e);
+      } catch {
+        // Ignore quota errors
       }
 
-      // Persist to REST API server
       fetch("/api/cms/content", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

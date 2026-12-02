@@ -1,10 +1,13 @@
-import { profile, socials } from "@/data/portfolio";
+"use client";
+
+import Link from "next/link";
 import { CtaButton } from "./CtaButton";
+import { useCMS } from "@/context/CMSContext";
 
 export function ContactSection({
   title = (
     <>
-      Let's build
+      Let&apos;s build
       <br />
       something.
     </>
@@ -16,19 +19,22 @@ export function ContactSection({
     <section id="contact" className="contact-section">
       <div className="contact-content">
         <h2 className="contact-title reveal-up">{title}</h2>
-        <a
-          href={`mailto:${profile.email}`}
+        <Link
+          href="/contact"
           style={{ textDecoration: "none" }}
           className="reveal-up delay-1"
         >
           <CtaButton label="Get in touch" />
-        </a>
+        </Link>
       </div>
     </section>
   );
 }
 
 export function SiteFooter() {
+  const { config } = useCMS();
+  const { profile, socials } = config;
+
   return (
     <footer className="site-footer">
       <div className="footer-divider reveal-up" />
@@ -45,7 +51,12 @@ export function SiteFooter() {
           <span className="footer-label">Socials</span>
           <div className="socials-list">
             {socials.map((s) => (
-              <a key={s.label} href={s.href}>
+              <a
+                key={s.label}
+                href={s.href}
+                target={s.href.startsWith("http") ? "_blank" : undefined}
+                rel={s.href.startsWith("http") ? "noopener noreferrer" : undefined}
+              >
                 {s.label}
               </a>
             ))}

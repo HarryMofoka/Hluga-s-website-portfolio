@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useRevealOnScroll } from "@/hooks/use-reveal";
 import { ContactSection, SiteFooter } from "@/components/SiteFooter";
-import { services, processSteps } from "@/data/portfolio";
+import { processSteps } from "@/data/portfolio";
+import { useCMS } from "@/context/CMSContext";
 
 export default function ServicesPage() {
   useRevealOnScroll();
+  const { config } = useCMS();
+  const services = config.services || [];
   return (
     <>
       <section className="section page-top">
